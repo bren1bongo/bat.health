@@ -1,0 +1,17 @@
+dev=$(upower -e | grep -i battery | head -n1)
+upower -i "$dev" | awk '/energy-full:/ {ef=$2} /energy-full-design:/ {efd=$2} END {if (ef && efd) printf "Battery health: %.1f%%\n", ef/efd*100; else print "Battery health: unknown"}'
+
+if [ -f /sys/class/power_supply/BAT0/energy_full ] && [ -f /sys/class/power_supply/BAT0/energy_full_design ]; then
+  ef=$(cat /sys/class/power_supply/BAT0/energy_full)
+  efd=$(cat /sys/class/power_supply/BAT0/energy_full_design)
+  python3 - <<PY
+ef=$ef; efd=$efd
+print(f"Battery health: {ef/efd*100:.1f}%")
+PY
+else
+  echo "no BAT0 found"
+  exit 0
+fi
+
+cat /sys/class/power_supply/BAT0/capacity
+acpi -b
